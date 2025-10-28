@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Reporte de Producción</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:#f6f9fc;margin:0;padding:24px}
+  .wrap{max-width:1080px;margin:0 auto;display:grid;gap:20px}
+  .card{background:#fff;border-radius:14px;box-shadow:0 6px 16px rgba(18,38,63,.08);padding:20px}
+  h1{margin:0 0 8px}
+  h2{margin:0 0 12px;font-size:18px}
+  label{font-weight:600;font-size:12px;color:#374151;display:block;margin:10px 0 6px}
+  input,select{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius:10px;font-size:14px}
+  .grid{display:grid;gap:12px}
+  .two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .btn{appearance:none;border:0;border-radius:12px;padding:10px 14px;background:#2563eb;color:#fff;font-weight:600;cursor:pointer}
+  .btn.sec{background:#111827}
+  .btn.warn{background:#dc2626}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:10px;border-bottom:1px solid #e5e7eb;text-align:left}
+  th{background:#f3f4f6}
+  .muted{color:#6b7280}
+  .right{justify-content:flex-end}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="row right">
+      <button class="btn sec" id="backupBtn">Backup JSON</button>
+      <label class="btn" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer">
+        Importar JSON
+        <input type="file" id="importFile" accept="application/json" style="display:none" />
+      </label>
+    </header>
+
+    <div class="card">
+      <h1>Reporte de Producción</h1>
+      <p class="muted">Crea y guarda registros de producción (pólizas vendidas) directamente en este navegador. Los registros aparecerán en la tabla inferior.</p>
+      <form id="policyForm" class="grid two">
+        <div>
+          <label>Insured Name</label>
+          <input id="insuredName" required placeholder="Nombre completo" />
+        </div>
+        <div>
+          <label>Type of Insurance</label>
+          <select id="insuranceType" required>
+            <option value="">Select</option>
+            <option>Auto</option>
+            <option>Home</option>
+            <option>Commercial</option>
+            <option>Health</option>
+            <option>Life</option>
+            <option>Workers Comp</option>
+          </select>
+        </div>
+        <div>
+          <label>Carrier</label>
+          <input id="carrier" required placeholder="Nombre de la aseguradora" />
+        </div>
+        <div>
+          <label>Agent NPN</label>
+          <input id="npn" required placeholder="NPN del agente (quien la vendió)" />
+        </div>
+        <div>
+          <label>Policy Bind Date (Fecha de venta)</label>
+          <input type="date" id="bindDate" />
+        </div>
+        <div>
+          <label>Policy Effective Date</label>
+          <input type="date" id="effectiveDate" />
+        </div>
+        <div>
+          <label>Policy Number</label>
+          <input id="policyNumber" placeholder="ABC-123456" />
+        </div>
+        <div>
+          <label>Full-Term Premium ($)</label>
+          <input type="number" id="premium" placeholder="0.00" />
+        </div>
+        <div>
+          <label>Contact Phone</label>
+          <input id="phone" placeholder="(813) 000-0000" />
+        </div>
+        <div>
+          <label>Contact Email</label>
+          <input type="email" id="email" placeholder="correo@dominio.com" />
+        </div>
+        <div class="row right" style="grid-column:1/-1">
+          <button class="btn" type="submit">Guardar registro</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Registros de Producción</h2>
+      <div class="row" style="margin-bottom:10px; gap:12px; align-items:end">
+        <div>
+          <label>Desde (venta)</label>
+          <input type="date" id="dateFrom" />
+        </div>
+        <div>
+          <label>Hasta (venta)</label>
+          <input type="date" id="dateTo" />
+        </div>
+        <div>
+          <label>Estado</label>
+          <select id="statusFilter">
+            <option value="all">Todos</option>
+            <option value="Active">Activos</option>
+            <option value="Cancelled">Cancelados</option>
+          </select>
+        </div>
+        <input id="search" placeholder="Buscar por nombre, tipo, carrier, policy #, NPN, teléfono o email" style="flex:1;min-width:240px" />
+        <button class="btn" id="exportBtn">Exportar CSV</button>
+      </div>
+      <div style="overflow:auto">
+        <table id="tbl">
+          <thead>
+            <tr>
+              <th>Insured</th><th>Type</th><th>Carrier</th><th>NPN</th><th>Bind</th><th>Effective</th><th>Policy #</th><th>Premium</th><th>Phone</th><th>Email</th><th>Status</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Reportar cancelación</h2>
+      <form id="cancelForm" class="grid three">
+        <div>
+          <label>Policy Number (existente)</label>
+          <select id="cancelPolicy" required></select>
+        </div>
+        <div>
+          <label>Cancellation Effective Date</label>
+          <input type="date" id="cancelDate" required />
+        </div>
+        <div>
+          <label>Reason</label>
+          <input id="cancelReason" placeholder="Motivo (opcional)" />
+        </div>
+        <div class="row right" style="grid-column:1/-1">
+          <button class="btn warn" type="submit">Reportar Cancelación</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'insurance_production_records';
+  const $ = (id) => document.getElementById(id);
+  const state = { records: [] };
+
+  function load(){
+    try{ const raw = localStorage.getItem(STORAGE_KEY); state.records = raw? JSON.parse(raw): []; }catch{ state.records = []; }
+  }
+  function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records)); }
+
+  function uuid(){ return crypto.randomUUID ? crypto.randomUUID() : (Date.now()+"-"+Math.random().toString(16).slice(2)); }
+  function esc(s){ return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[m])); }
+
+  function optionLabel(r){
+    const pn = r.policyNumber||'(sin #)';
+    const nm = r.insuredName||'';
+    return `${pn} — ${nm}`;
+  }
+
+  function renderCancelDropdown(){
+    const select = $('cancelPolicy');
+    if(!select) return;
+    select.innerHTML = '<option value="">Select</option>' + state.records
+      .filter(r=>r.status!== 'Cancelled')
+      .map(r=>`<option value="${r.id}">${esc(optionLabel(r))}</option>`)
+      .join('');
+  }
+
+  function inRange(dateStr, fromStr, toStr){
+    if(!dateStr) return false;
+    const d = new Date(dateStr + 'T00:00:00');
+    if(fromStr){ const f = new Date(fromStr + 'T00:00:00'); if(d < f) return false; }
+    if(toStr){ const t = new Date(toStr + 'T23:59:59'); if(d > t) return false; }
+    return true;
+  }
+
+  function render(){
+    renderCancelDropdown();
+    const q = $('search').value.trim().toLowerCase();
+    const from = $('dateFrom').value;
+    const to = $('dateTo').value;
+    const status = $('statusFilter').value;
+
+    const rows = state.records.filter(r=>{
+      const matchText = !q || [r.insuredName,r.insuranceType,r.carrier,r.policyNumber,r.npn,r.phone,r.email]
+        .some(v=>String(v||'').toLowerCase().includes(q));
+      if(!matchText) return false;
+      if(status !== 'all' && (r.status||'Active') !== status) return false;
+      if(from || to){
+        if(!inRange(r.bindDate, from, to)) return false;
+      }
+      return true;
+    });
+
+    const tbody = $('tbl').querySelector('tbody');
+    tbody.innerHTML = rows.map(r=>`
+      <tr>
+        <td>${esc(r.insuredName)}</td>
+        <td>${esc(r.insuranceType)}</td>
+        <td>${esc(r.carrier)}</td>
+        <td>${esc(r.npn)}</td>
+        <td>${esc(r.bindDate)}</td>
+        <td>${esc(r.effectiveDate)}</td>
+        <td>${esc(r.policyNumber)}</td>
+        <td>${esc(r.premium)}</td>
+        <td>${esc(r.phone)}</td>
+        <td>${esc(r.email)}</td>
+        <td>${esc(r.status||'Active')}</td>
+        <td>
+          <button class="btn warn" style="padding:6px 10px;font-size:12px" data-del="${r.id}">Eliminar</button>
+        </td>
+      </tr>`).join('');
+  }
+
+  $('policyForm').addEventListener('submit', (e)=>{
+    e.preventDefault();
+    const rec = {
+      id: uuid(),
+      insuredName: $('insuredName').value.trim(),
+      insuranceType: $('insuranceType').value,
+      carrier: $('carrier').value.trim(),
+      npn: $('npn').value.trim(),
+      bindDate: $('bindDate').value,
+      effectiveDate: $('effectiveDate').value,
+      policyNumber: $('policyNumber').value.trim(),
+      premium: $('premium').value,
+      phone: $('phone').value.trim(),
+      email: $('email').value.trim(),
+      status: 'Active',
+      createdAt: new Date().toISOString()
+    };
+    if(!rec.insuredName || !rec.insuranceType || !rec.carrier || !rec.npn){
+      alert('Completa los campos requeridos (Insured, Type, Carrier, NPN)'); return;
+    }
+    state.records.unshift(rec); save(); render(); e.target.reset();
+  });
+
+  document.addEventListener('click', (e)=>{
+    const el = e.target;
+    if(el && el.getAttribute && el.getAttribute('data-del')){
+      const id = el.getAttribute('data-del');
+      if(confirm('Eliminar este registro?')){
+        state.records = state.records.filter(r=>r.id!==id); save(); render();
+      }
+    }
+  });
+
+  $('search').addEventListener('input', render);
+  ['dateFrom','dateTo','statusFilter'].forEach(id=>$(id).addEventListener('change', render));
+
+  $('exportBtn').addEventListener('click', ()=>{
+    const headers = ['Insured Name','Insurance Type','Carrier','Agent NPN','Policy Bind Date','Policy Effective Date','Policy Number','Full-Term Premium','Phone','Email','Status','Cancel Effective','Cancel Reason'];
+    const rows = state.records.map(r=>[
+      r.insuredName,r.insuranceType,r.carrier,r.npn,r.bindDate,r.effectiveDate,r.policyNumber,r.premium,r.phone,r.email,(r.status||'Active'),(r.cancelDate||''),(r.cancelReason||'')
+    ]);
+    const csv = [headers, ...rows].map(row=>row.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `reporte_produccion_${new Date().toISOString().slice(0,10)}.csv`; a.click(); URL.revokeObjectURL(url);
+  });
+
+  $('backupBtn').addEventListener('click', ()=>{
+    const blob = new Blob([JSON.stringify(state.records,null,2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `reporte_produccion_backup_${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(url);
+  });
+  $('importFile').addEventListener('change', (e)=>{
+    const file = e.target.files && e.target.files[0]; if(!file) return;
+    const reader = new FileReader(); reader.onload = ()=>{ try{ const data = JSON.parse(String(reader.result)); if(Array.isArray(data)){ state.records = data; save(); render(); alert('Importado correctamente'); } else { alert('Formato invalido'); } } catch(err){ alert('No se pudo importar'); } }; reader.readAsText(file);
+  });
+
+  // Cancelaciones
+  $('cancelForm').addEventListener('submit', (e)=>{
+    e.preventDefault();
+    const id = $('cancelPolicy').value;
+    const date = $('cancelDate').value;
+    const reason = $('cancelReason').value.trim();
+    if(!id || !date){ alert('Selecciona la póliza y la fecha efectiva de cancelación'); return; }
+    const idx = state.records.findIndex(r=>r.id===id);
+    if(idx<0){ alert('Póliza no encontrada'); return; }
+    state.records[idx].status = 'Cancelled';
+    state.records[idx].cancelDate = date;
+    state.records[idx].cancelReason = reason;
+    save(); render(); e.target.reset();
+    alert('Cancelación registrada.');
+  });
+
+  load(); render();
+})();
+</script>
+</body>
+</html>
